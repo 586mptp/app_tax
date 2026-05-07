@@ -11,9 +11,7 @@ function init() {
     .getElementById("addActivityBtn")
     .addEventListener("click", addActivity);
 
-  document
-    .getElementById("generateBtn")
-    .addEventListener("click", generatePDF);
+  document.getElementById("generateBtn").addEventListener("click", generatePDF);
 
   addActivity();
 }
@@ -151,14 +149,25 @@ function previewImage(event, previewId) {
   const reader = new FileReader();
 
   reader.onload = function (e) {
-    // 💾 store image in memory
-    imageStore[previewId] = e.target.result;
+    // 🔥 FIXED KEY LOGIC
+    const key = previewId.replace("-preview-", "-");
+
+    if (!imageStore[key]) {
+      imageStore[key] = [];
+    }
+
+    imageStore[key].push(e.target.result);
 
     const preview = document.getElementById(previewId);
 
-    preview.innerHTML = `
-      <img src="${e.target.result}">
-    `;
+    const img = document.createElement("img");
+    img.src = e.target.result;
+    img.style.width = "60px";
+    img.style.height = "60px";
+    img.style.objectFit = "cover";
+    img.style.margin = "3px";
+
+    preview.appendChild(img);
   };
 
   reader.readAsDataURL(file);
@@ -176,7 +185,6 @@ function showToast(message) {
 }
 
 async function generatePDF() {
-
   const topos = document.getElementById("topos").value || "-";
   const date = document.getElementById("hmerominia").value || "-";
   const skopos = document.getElementById("skopos").value || "-";
@@ -194,34 +202,43 @@ async function generatePDF() {
   const activities = document.querySelectorAll(".activity-item");
 
   activities.forEach((activity, index) => {
-
     const idx = index + 1;
 
-    const eidos =
-      document.getElementById(`eidos-${idx}`)?.value || "-";
-
-    const beforeImg = imageStore[`before-preview-${idx}`];
-    const afterImg = imageStore[`after-preview-${idx}`];
+    const eidos = document.getElementById(`eidos-${idx}`)?.value || "-";
 
     html += `<h2>Α/Α ${idx} — ${eidos}</h2>`;
+
+    const beforeImgs = imageStore[`before-${idx}`] || [];
+    const afterImgs = imageStore[`after-${idx}`] || [];
+
     html += `<div style="display:flex;gap:20px;margin-bottom:20px;">`;
 
-    if (beforeImg) {
-      html += `
-        <div>
-          <b>ΠΡΙΝ</b><br/>
-          <img src="${beforeImg}" style="width:300px;height:300px;border:1px solid #ccc;" />
-        </div>
+    // ΠΡΙΝ
+    if (beforeImgs.length > 0) {
+      html += `<div><b>ΠΡΙΝ</b><br/>`;
+
+      beforeImgs.forEach((img) => {
+        html += `
+        <img src="${img}"
+          style="width:140px;height:140px;object-fit:cover;border:1px solid #ccc;margin:3px;" />
       `;
+      });
+
+      html += `</div>`;
     }
 
-    if (afterImg) {
-      html += `
-        <div>
-          <b>ΜΕΤΑ</b><br/>
-          <img src="${afterImg}" style="width:300px;height:300px;border:1px solid #ccc;" />
-        </div>
+    // ΜΕΤΑ
+    if (afterImgs.length > 0) {
+      html += `<div><b>ΜΕΤΑ</b><br/>`;
+
+      afterImgs.forEach((img) => {
+        html += `
+        <img src="${img}"
+          style="width:140px;height:140px;object-fit:cover;border:1px solid #ccc;margin:3px;" />
       `;
+      });
+
+      html += `</div>`;
     }
 
     html += `</div>`;
@@ -241,13 +258,13 @@ async function generatePDF() {
     html2canvas: {
       scale: 2,
       useCORS: true,
-      scrollY: 0
+      scrollY: 0,
     },
     jsPDF: {
       unit: "mm",
       format: "a4",
-      orientation: "portrait"
-    }
+      orientation: "portrait",
+    },
   };
 
   await html2pdf().set(opt).from(wrapper).save();
