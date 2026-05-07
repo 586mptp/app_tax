@@ -1,0 +1,244 @@
+let activityCount = 0;
+
+document.addEventListener("DOMContentLoaded", init);
+
+function init() {
+
+  const today =
+    new Date().toISOString().split("T")[0];
+
+  document.getElementById("hmerominia").value = today;
+
+  document
+    .getElementById("addActivityBtn")
+    .addEventListener("click", addActivity);
+
+  document
+    .getElementById("generateBtn")
+    .addEventListener("click", generatePDF);
+
+  addActivity();
+}
+
+function addActivity() {
+
+  activityCount++;
+
+  const idx = activityCount;
+
+  const list =
+    document.getElementById("activityList");
+
+  const html = `
+
+    <div class="activity-item" id="activity-${idx}">
+
+      <div class="activity-header">
+
+        <span>
+          🔸 Α/Α ${idx} — Δραστηριότητα
+        </span>
+
+        <button
+          type="button"
+          class="delete-btn"
+          onclick="removeActivity(${idx})"
+        >
+          ✕ Διαγραφή
+        </button>
+
+      </div>
+
+      <div class="activity-body">
+
+        <div class="form-group">
+
+          <label>Είδος Δραστηριότητας</label>
+
+          <input
+            type="text"
+            id="eidos-${idx}"
+            placeholder="π.χ. Συντήρηση Κτιρίου"
+          />
+
+        </div>
+
+        <div class="photo-pair">
+
+          <!-- ΠΡΙΝ -->
+          <div>
+
+            <div style="margin-bottom:8px;">
+
+              <span class="tag-before">
+                ΠΡΙΝ | Α/Α ${idx}
+              </span>
+
+            </div>
+
+            <div class="photo-upload-area">
+
+              <input
+                type="file"
+                accept="image/*"
+                onchange="previewImage(event, 'before-preview-${idx}')"
+              />
+
+              <div
+                class="upload-hint"
+                id="before-preview-${idx}"
+              >
+                📷 Επιλογή φωτογραφίας ΠΡΙΝ
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- ΜΕΤΑ -->
+          <div>
+
+            <div style="margin-bottom:8px;">
+
+              <span class="tag-after">
+                ΜΕΤΑ | Α/Α ${idx}
+              </span>
+
+            </div>
+
+            <div class="photo-upload-area">
+
+              <input
+                type="file"
+                accept="image/*"
+                onchange="previewImage(event, 'after-preview-${idx}')"
+              />
+
+              <div
+                class="upload-hint"
+                id="after-preview-${idx}"
+              >
+                📷 Επιλογή φωτογραφίας ΜΕΤΑ
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  `;
+
+  list.insertAdjacentHTML("beforeend", html);
+
+  showToast(`Δραστηριότητα ${idx} προστέθηκε`);
+}
+
+function removeActivity(idx) {
+
+  const el =
+    document.getElementById(`activity-${idx}`);
+
+  if (el) {
+
+    el.remove();
+
+    showToast("Δραστηριότητα αφαιρέθηκε");
+  }
+}
+
+function previewImage(event, previewId) {
+
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function (e) {
+
+    const preview =
+      document.getElementById(previewId);
+
+    preview.innerHTML = `
+      <img src="${e.target.result}">
+    `;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function showToast(message) {
+
+  const toast =
+    document.getElementById("toast");
+
+  toast.textContent = message;
+
+  toast.classList.add("show");
+
+  setTimeout(() => {
+
+    toast.classList.remove("show");
+
+  }, 2500);
+}
+
+function generatePDF() {
+
+  const { jsPDF } = window.jspdf;
+
+  const doc = new jsPDF();
+
+  doc.setFontSize(18);
+
+  doc.text(
+    "Ενημερωτικός Πίνακας Δραστηριοτήτων",
+    20,
+    20
+  );
+
+  const topos =
+    document.getElementById("topos").value || "-";
+
+  const date =
+    document.getElementById("hmerominia").value || "-";
+
+  const skopos =
+    document.getElementById("skopos").value || "-";
+
+  doc.setFontSize(12);
+
+  doc.text(`Τόπος: ${topos}`, 20, 40);
+
+  doc.text(`Ημερομηνία: ${date}`, 20, 50);
+
+  doc.text(`Σκοπός: ${skopos}`, 20, 60);
+
+  let y = 80;
+
+  const activities =
+    document.querySelectorAll(".activity-item");
+
+  activities.forEach((activity, index) => {
+
+    const idx = index + 1;
+
+    const eidos =
+      document.getElementById(`eidos-${idx}`)?.value || "-";
+
+    doc.setFontSize(14);
+
+    doc.text(`Α/Α ${idx} - ${eidos}`, 20, y);
+
+    y += 15;
+  });
+
+  doc.save("enimerotikos_pinakas.pdf");
+
+  showToast("✅ Το PDF δημιουργήθηκε");
+}
